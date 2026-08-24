@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>粵普轉換</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background: linear-gradient(135deg, #111827, #1f1a3a, #0d2b45);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      padding: 16px;
+      transition: background 0.6s ease;
+    }
+
+    body.party-mode {
+      background: radial-gradient(circle at 20% 30%, #f9d423, #f83600);
+      animation: partyGlow 1.2s infinite alternate;
+    }
+    @keyframes partyGlow {
+      0% { background: radial-gradient(circle at 10% 20%, #f9d423, #f5576c); }
+      100% { background: radial-gradient(circle at 90% 80%, #f093fb, #f5576c); }
+    }
+
+    .game-wrapper {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 40px; 
+      padding: 24px 28px 32px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      max-width: 820px;
+      width: 100%;
+      transition: all 0.3s;
+    }
+
+    .game-wrapper.party-wrapper {
+      background: rgba(255, 215, 0, 0.2);
+      border-color: #ffd966;
+      box-shadow: 0 0 40px #ffb347;
+    }
+
+    /* 标题样式 */
+    .game-title {
+      text-align: center;
+      color: #ffffff;
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin-bottom: 20px;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      color: #ffffff;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      padding: 0 6px;
+    }
+
+    .score-box {
+      background: rgba(16, 24, 48, 0.85);
+      backdrop-filter: blur(4px);
+      padding: 10px 22px;
+      border-radius: 60px;
+      border: 2px solid #00f2fe;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      box-shadow: 0 0 15px rgba(0, 242, 254, 0.3), inset 0 2px 6px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .score-box span {
+      color: #00f2fe;
+      font-size: 2rem;
+      min-width: 3.2rem;
+      text-align: center;
+      text-shadow: 0 0 8px rgba(0, 242, 254, 0.6);
+    }
+
+    .progress-text {
+      background: rgba(255, 75, 122, 0.15);
+      color: #ff758c;
+      border: 1px solid rgba(255, 117, 140, 0.4);
+      padding: 8px 20px;
+      border-radius: 40px;
+      font-size: 1.2rem;
+      font-weight: 600;
+      backdrop-filter: blur(2px);
+      box-shadow: 0 0 10px rgba(255, 117, 140, 0.2);
+    }
+
+    .shooting-zone {
+      background: radial-gradient(circle at 50% 40%, #251c4a, #0f0b21);
+      border-radius: 32px;
+      padding: 28px 20px 20px;
+      box-shadow: inset 0 8px 24px rgba(0, 0, 0, 0.8), 0 8px 20px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      margin-bottom: 18px;
+      position: relative;
+      min-height: 320px;
+    }
+
+    .target-display {
+      text-align: center;
+      padding: 10px 0 18px 0;
+      color: #ffffff;
+      font-size: 1.1rem;
+      letter-spacing: 1px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.15);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .target-display .emoji-big {
+      font-size: 3.5rem; 
+      line-height: 1;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.5));
+    }
+    .target-display .word-big {
+      font-size: 2.4rem;
+      font-weight: 800;
+      color: #ffe066;
+      background: rgba(255, 224, 102, 0.1);
+      padding: 6px 24px;
+      border-radius: 60px;
+      border: 2px solid #ffe066;
+      backdrop-filter: blur(2px);
+      box-shadow: 0 0 15px rgba(255, 224, 102, 0.3);
+    }
+    .target-display .label-hint {
+      font-size: 0.9rem;
+      color: #9ca3af;
+      background: rgba(255,255,255,0.1);
+      padding: 2px 14px;
+      border-radius: 30px;
+    }
+
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      justify-items: center;
+      align-items: stretch;
+    }
+
+    .card {
+      background: rgba(39, 45, 87, 0.75);
+      backdrop-filter: blur(6px);
+      width: 100%;
+      padding: 18px 6px;
+      border-radius: 20px;
+      text-align: center;
+      color: #ffffff;
+      font-size: 1.4rem;
+      font-weight: 700;
+      box-shadow: 0 8px 0 #18193f, 0 12px 20px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      transition: all 0.08s ease;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.4;
+      min-height: 120px;
+      word-break: break-word;
+      position: relative;
+    }
+
+    .card:hover {
+      background: rgba(49, 57, 115, 0.85);
+      border-color: rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 0 #18193f, 0 12px 25px rgba(108, 92, 231, 0.3);
+    }
+
+    .card .sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #a5b1c2;
+      margin-top: 6px;
+      letter-spacing: 1px;
+    }
+
+    /* 拼音样式 */
+    .card .pinyin {
+      font-size: 0.95rem;
+      color: #93c5fd;
+      margin-bottom: 6px;
+      font-weight: normal;
+      font-family: monospace, sans-serif;
+    }
+
+    /* 词语与喇叭的容器 */
+    .word-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* 喇叭图标样式 */
+    .speaker {
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: transform 0.2s;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+      padding: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .speaker:hover {
+      transform: scale(1.2);
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .card.correct-glow {
+      background: #10b981 !important;
+      border-color: #34d399 !important;
+      box-shadow: 0 0 25px #10b981 !important;
+      color: #fff !important;
+      transform: scale(0.97);
+    }
+
+    .card.wrong-glow {
+      background: #ef4444 !important;
+      border-color: #f87171 !important;
+      box-shadow: 0 0 25px #ef4444 !important;
+      color: #fff !important;
+      transform: scale(0.97);
+    }
+
+    .card:active {
+      transform: scale(0.92);
+      box-shadow: 0 2px 0 #18193f;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 8px;
+      padding: 0 4px;
+    }
+
+    .hint-box {
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(2px);
+      padding: 10px 22px;
+      border-radius: 40px;
+      color: #e5e7eb;
+      font-size: 1rem;
+      border-left: 4px solid #a855f7;
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .hint-box strong {
+      color: #ffdf00; 
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      background: #4f46e5;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 10px 28px;
+      border-radius: 60px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.12s;
+      box-shadow: 0 6px 0 #312e81;
+      letter-spacing: 1px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: #6366f1;
+    }
+
+    .btn:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #312e81;
+    }
+
+    .btn-secondary {
+      background: #f97316;
+      box-shadow: 0 6px 0 #9a3412;
+    }
+    .btn-secondary:hover {
+      background: #ea580c;
+    }
+    .btn-secondary:active {
+      box-shadow: 0 2px 0 #9a3412;
+    }
+
+    .feedback-float {
+      position: fixed;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 5rem;
+      font-weight: 800;
+      pointer-events: none;
+      text-shadow: 0 8px 30px rgba(0,0,0,0.7);
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.1s;
+      color: white;
+    }
+
+    .feedback-float.show {
+      opacity: 1;
+      animation: floatUp 0.6s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, -30%) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -120%) scale(1); }
+    }
+
+    .game-over-msg {
+      text-align: center;
+      padding: 20px 0 6px;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #ffe066;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.5);
+      transition: all 0.3s;
+    }
+
+    .game-over-msg.celebrate {
+      font-size: 2.4rem;
+      color: #ffecb0;
+      animation: celebratePulse 0.8s infinite alternate;
+    }
+    @keyframes celebratePulse {
+      0% { transform: scale(1); text-shadow: 0 0 10px #ffd700; }
+      100% { transform: scale(1.05); text-shadow: 0 0 30px #ffaa00, 0 0 60px #ff6a00; }
+    }
+
+    .confetti-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+      overflow: hidden;
+    }
+    .confetti {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: #f5b042;
+      opacity: 0.8;
+      animation: confettiFall 3s linear infinite;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 0.8; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+    @media (max-width: 600px) {
+      .game-wrapper { padding: 16px; border-radius: 24px; }
+      .game-title { font-size: 1.8rem; margin-bottom: 16px; }
+      .target-grid { gap: 10px; }
+      .card { font-size: 1.1rem; min-height: 80px; padding: 12px 4px; border-radius: 14px; }
+      .score-box { font-size: 1.2rem; padding: 6px 16px; }
+      .score-box span { font-size: 1.6rem; min-width: 2.4rem; }
+      .controls { flex-direction: column; align-items: stretch; }
+      .btn-group { justify-content: center; }
+      .hint-box { text-align: center; }
+      .game-over-msg.celebrate { font-size: 1.8rem; }
+      .target-display .emoji-big { font-size: 2.4rem; }
+      .target-display .word-big { font-size: 1.6rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-wrapper" id="app">
+  <h1 class="game-title">粵普轉換</h1>
+
+  <div class="header">
+    <div class="score-box">
+      🏆 <span id="scoreDisplay">0</span>
+    </div>
+    <div class="progress-text" id="progressDisplay">1 / 12</div>
+  </div>
+
+  <div class="shooting-zone">
+    <!-- 目标词展示区：粤语 + 图片 或 结算提问 -->
+    <div id="targetDisplay" class="target-display">
+      <!-- 由 JS 动态渲染 -->
+    </div>
+
+    <div class="target-grid" id="cardGrid">
+      <!-- 由 JavaScript 动态渲染 -->
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="hint-box" id="hintBox">
+      💡 點擊 <strong>普通話</strong> 對應的 <strong>廣東話</strong>
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-secondary" id="resetBtn">🔄 重新</button>
+    </div>
+  </div>
+
+  <div id="gameOverMsg" class="game-over-msg"></div>
+</div>
+
+<!-- 浮动反馈 -->
+<div id="feedbackFloat" class="feedback-float"></div>
+
+<!-- 五彩纸屑容器 -->
+<div id="confettiContainer" class="confetti-container" style="display:none;"></div>
+
+<script>
+  (function() {
+    // ----- 詞庫 補充拼音 （豆腐腦兒 → 豆腐腦，发音仍保留儿化音）-----
+    const PAIRS = [
+      { cantonese: "薯蓉", mandarin: "土豆泥", pinyin: "tǔ dòu ní", emoji: "🥔" },
+      { cantonese: "蘋果批", mandarin: "蘋果派", pinyin: "píng guǒ pài", emoji: "🥧" },
+      { cantonese: "冬甩", mandarin: "甜甜圈", pinyin: "tián tián quān", emoji: "🍩" },
+      { cantonese: "椰菜", mandarin: "洋白菜/捲心菜", pinyin: "yáng bái cài / juǎn xīn cài", emoji: "🥬" },
+      { cantonese: "生抽", mandarin: "淡醬油", pinyin: "dàn jiàng yóu", emoji: "🫙" },
+      { cantonese: "香印提子", mandarin: "麝香葡萄", pinyin: "shè xiāng pú tao", emoji: "🍇" },
+      { cantonese: "豆腐花", mandarin: "豆花兒/豆腐腦", pinyin: "dòu huār / dòu fu nǎo", emoji: "🍮" },
+      { cantonese: "蜜糖", mandarin: "蜂蜜", pinyin: "fēng mì", emoji: "🍯" },
+      { cantonese: "布冧", mandarin: "李子", pinyin: "lǐ zi", emoji: "🍑" },
+      { cantonese: "忌廉", mandarin: "奶油", pinyin: "nǎi yóu", emoji: "🥛" },
+      { cantonese: "芫荽", mandarin: "香菜", pinyin: "xiāng cài", emoji: "🌿" },
+      { cantonese: "糯米糍", mandarin: "糯米糰子", pinyin: "nuò mǐ tuán zi", emoji: "🍡" }
+    ];
+
+    // ----- 遊戲狀態 -----
+    let currentPairIndex = 0;
+    let score = 0;
+    let totalPairs = PAIRS.length;
+    let currentOptions = [];
+    let correctMandarin = '';
+
+    // DOM
+    const grid = document.getElementById('cardGrid');
+    const scoreSpan = document.getElementById('scoreDisplay');
+    const progressSpan = document.getElementById('progressDisplay');
+    const hintBox = document.getElementById('hintBox');
+    const gameOverMsg = document.getElementById('gameOverMsg');
+    const feedbackEl = document.getElementById('feedbackFloat');
+    const resetBtn = document.getElementById('resetBtn');
+    const targetDisplay = document.getElementById('targetDisplay');
+    const body = document.body;
+    const wrapper = document.querySelector('.game-wrapper');
+    const confettiContainer = document.getElementById('confettiContainer');
+
+    // ----- 輔助 -----
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function getRandomMandarin(exclude, n) {
+      const pool = PAIRS.map(p => p.mandarin).filter(m => m !== exclude);
+      const shuffled = shuffleArray([...pool]);
+      return shuffled.slice(0, n);
+    }
+
+    function updateUI() {
+      scoreSpan.textContent = score;
+      progressSpan.textContent = `${currentPairIndex + 1} / ${totalPairs}`;
+    }
+
+    function showFeedback(isCorrect) {
+      const el = feedbackEl;
+      el.textContent = isCorrect ? '✅ +2' : '❌ -1';
+      el.className = 'feedback-float show';
+      el.style.color = isCorrect ? '#7ddfa0' : '#ff7a7a';
+      el.style.animation = 'none';
+      void el.offsetHeight;
+      el.style.animation = 'floatUp 0.6s ease-out forwards';
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => {
+        el.className = 'feedback-float';
+      }, 700);
+    }
+
+    function clearPartyMode() {
+      body.classList.remove('party-mode');
+      wrapper.classList.remove('party-wrapper');
+      confettiContainer.style.display = 'none';
+      confettiContainer.innerHTML = '';
+      gameOverMsg.classList.remove('celebrate');
+    }
+
+    function startParty() {
+      body.classList.add('party-mode');
+      wrapper.classList.add('party-wrapper');
+      gameOverMsg.classList.add('celebrate');
+      confettiContainer.style.display = 'block';
+      confettiContainer.innerHTML = '';
+      const colors = ['#ff6b6b', '#feca57', '#48dbfb', '#ff9ff3', '#54a0ff', '#5f27cd', '#ff9f43'];
+      for (let i = 0; i < 80; i++) {
+        const div = document.createElement('div');
+        div.className = 'confetti';
+        const size = 6 + Math.random() * 10;
+        div.style.width = size + 'px';
+        div.style.height = size + 'px';
+        div.style.background = colors[Math.floor(Math.random() * colors.length)];
+        div.style.left = Math.random() * 100 + '%';
+        div.style.animationDuration = (2 + Math.random() * 3) + 's';
+        div.style.animationDelay = (Math.random() * 2) + 's';
+        div.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        confettiContainer.appendChild(div);
+      }
+    }
+
+    // ----- 渲染当前回合 -----
+    function renderRound() {
+      if (currentPairIndex >= totalPairs) {
+        grid.innerHTML = '';
+        // 變更：在原題目的位置增加提問文字
+        targetDisplay.innerHTML = `<div style="font-size: 1.5rem; font-weight: 700; color: #ffe066; padding: 20px; line-height: 1.6; text-shadow: 0 2px 6px rgba(0,0,0,0.5);">您還知道哪些食物，在粵語和普通話中的說法不同？</div>`;
+        const isFullScore = (score === 24);
+        if (isFullScore) {
+          gameOverMsg.innerHTML = `🎉🎊 恭喜你，全部答對啦！ 🎊🎉`;
+          hintBox.innerHTML = `🏁 點擊「重新」再玩一次`;
+          startParty();
+        } else {
+          gameOverMsg.innerHTML = `🏁 完成！ 總分：${score}  ${score >= 20 ? '🌟 不錯喔！' : '💪 再加油！'}`;
+          hintBox.innerHTML = '🏁 點擊「重新」再玩一次';
+          clearPartyMode();
+        }
+        return;
+      }
+
+      clearPartyMode();
+      gameOverMsg.innerHTML = '';
+
+      const pair = PAIRS[currentPairIndex];
+      correctMandarin = pair.mandarin;
+
+      targetDisplay.innerHTML = `
+        <span class="emoji-big">${pair.emoji}</span>
+        <span class="word-big">${pair.cantonese}</span>
+        <span class="label-hint">廣東話</span>
+      `;
+
+      let distractors = getRandomMandarin(correctMandarin, 3);
+      while (distractors.length < 3) {
+        const fallback = PAIRS.filter(p => p.mandarin !== correctMandarin && !distractors.includes(p.mandarin));
+        if (fallback.length === 0) break;
+        distractors.push(fallback[Math.floor(Math.random() * fallback.length)].mandarin);
+      }
+      let options = [correctMandarin, ...distractors];
+      options = shuffleArray(options);
+      currentOptions = options;
+
+      grid.innerHTML = '';
+      options.forEach((opt) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.value = opt;
+
+        // 获取对应的拼音
+        const pairInfo = PAIRS.find(p => p.mandarin === opt);
+        const pinyinText = pairInfo ? pairInfo.pinyin : '';
+
+        // 1. 创建拼音元素
+        const pinyinDiv = document.createElement('div');
+        pinyinDiv.className = 'pinyin';
+        pinyinDiv.textContent = pinyinText;
+        card.appendChild(pinyinDiv);
+
+        // 2. 创建文字和喇叭容器
+        const wordWrapper = document.createElement('div');
+        wordWrapper.className = 'word-wrapper';
+
+        // 2a. 创建普通话文字
+        const main = document.createElement('span');
+        main.textContent = opt;
+        wordWrapper.appendChild(main);
+
+        // 2b. 创建喇叭图标并绑定朗读事件
+        const speaker = document.createElement('span');
+        speaker.className = 'speaker';
+        speaker.textContent = '🔊';
+        speaker.onclick = function(e) {
+          e.stopPropagation(); // 阻止触发卡片点击（不当做作答）
+          const utterance = new SpeechSynthesisUtterance(opt);
+          utterance.lang = 'zh-CN'; // 设置为标准普通话发音
+          window.speechSynthesis.speak(utterance);
+        };
+        wordWrapper.appendChild(speaker);
+
+        card.appendChild(wordWrapper);
+
+        // 3. 创建底部提示
+        const sub = document.createElement('div');
+        sub.className = 'sub';
+        sub.textContent = '普通話';
+        card.appendChild(sub);
+
+        // 卡片整体点击（答题）
+        card.addEventListener('click', function(e) {
+          handleCardClick(this, opt);
+        });
+
+        grid.appendChild(card);
+      });
+
+      hintBox.innerHTML = `🎯 第 ${currentPairIndex+1} 題：點擊「<strong>${pair.cantonese}</strong>」的普通話`;
+      updateUI();
+    }
+
+    // ----- 处理点击 -----
+    function handleCardClick(cardElement, selectedValue) {
+      if (currentPairIndex >= totalPairs) return;
+
+      const isCorrect = (selectedValue === correctMandarin);
+      if (isCorrect) {
+        score += 2;
+        showFeedback(true);
+      } else {
+        score -= 1;
+        showFeedback(false);
+      }
+
+      cardElement.classList.add(isCorrect ? 'correct-glow' : 'wrong-glow');
+      setTimeout(() => {
+        cardElement.classList.remove('correct-glow', 'wrong-glow');
+      }, 300);
+
+      updateUI();
+
+      setTimeout(() => {
+        currentPairIndex++;
+        renderRound();
+        if (currentPairIndex >= totalPairs) {
+          const isFullScore = (score === 24);
+          if (isFullScore) {
+            gameOverMsg.innerHTML = `🎉🎊 恭喜你，全部答對啦！ 🎊🎉`;
+            hintBox.innerHTML = `🏁 點擊「重新」再玩一次`;
+            startParty();
+          } else {
+            gameOverMsg.innerHTML = `🏁 完成！ 總分：${score}  ${score >= 20 ? '🌟 不錯喔！' : '💪 再加油！'}`;
+            hintBox.innerHTML = '🏁 點擊「重新」再玩一次';
+            clearPartyMode();
+          }
+        }
+      }, 450);
+    }
+
+    // ----- 重置 -----
+    function resetGame() {
+      currentPairIndex = 0;
+      score = 0;
+      gameOverMsg.innerHTML = '';
+      clearPartyMode();
+      shuffleArray(PAIRS);
+      renderRound();
+      updateUI();
+      if (PAIRS.length > 0) {
+        const first = PAIRS[0];
+        hintBox.innerHTML = `🎯 第 1 題：點擊「<strong>${first.cantonese}</strong>」的普通話`;
+      }
+      feedbackEl.className = 'feedback-float';
+    }
+
+    // ----- 初始化 -----
+    function init() {
+      shuffleArray(PAIRS);
+      resetGame();
+      resetBtn.addEventListener('click', function() {
+        shuffleArray(PAIRS);
+        resetGame();
+      });
+    }
+
+    init();
+  })();
+</script>
+</body>
+</html>
